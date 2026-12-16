@@ -27,8 +27,28 @@ function assertGate(entry: string): void {
   }
 }
 
+// Second guard, stricter than the gate: no carriage returns, tabs or
+// other control characters, no leading/trailing white space the judge
+// would see as padding, and the character count measured in Unicode
+// code points so a future edit cannot sneak past the limit in bytes.
+function assertTextShape(entry: string): void {
+  if (/[\u0000-\u001f\u007f]/.test(entry)) {
+    throw new Error("entry must not contain control characters");
+  }
+  if (entry !== entry.trim()) {
+    throw new Error("entry must not have leading or trailing white space");
+  }
+  const codePoints = [...entry].length;
+  if (codePoints < 1 || codePoints > MAX_ENTRY_CHARS) {
+    throw new Error(
+      `entry must be 1-${MAX_ENTRY_CHARS} code points, got ${codePoints}`,
+    );
+  }
+}
+
 function main(): void {
   assertGate(ENTRY);
+  assertTextShape(ENTRY);
   mkdirSync(dirname(OUTPUT_PATH), { recursive: true });
   writeFileSync(OUTPUT_PATH, ENTRY + "\n", "utf8");
   console.log(ENTRY);
